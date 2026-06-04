@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Öğrenci Takip Programı</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --bg-grad:linear-gradient(135deg,#0f172a,#111827);
+    --panel:#1e293b;
+    --panel-2:#273449;
+    --accent:#38bdf8;
+    --accent-2:#22c55e;
+    --danger:#ef4444;
+    --muted:#94a3b8;
+    --text:#e2e8f0;
+    --border:#334155;
+  }
+  body.light{
+    --bg:#eef2f7;
+    --bg-grad:linear-gradient(135deg,#eef2f7,#dde7f3);
+    --panel:#ffffff;
+    --panel-2:#f1f5f9;
+    --accent:#0284c7;
+    --accent-2:#16a34a;
+    --danger:#dc2626;
+    --muted:#64748b;
+    --text:#1e293b;
+    --border:#cbd5e1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg-grad);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    padding:16px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1{font-size:20px;display:flex;align-items:center;gap:10px}
+  header h1 .logo{
+    background:var(--accent);
+    color:#0f172a;
+    width:34px;height:34px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:800;
+  }
+  .container{
+    display:flex;
+    flex:1;
+    min-height:0;
+  }
+  /* Sidebar */
+  .sidebar{
+    width:280px;
+    background:var(--panel);
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    padding:16px;
+    gap:12px;
+  }
+  .sidebar h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .add-box{display:flex;flex-direction:column;gap:7px;background:var(--panel-2);padding:11px;border-radius:10px;border:1px solid var(--border)}
+  .add-box input{width:100%}
+  .add-box .grade-row{display:flex;gap:7px}
+  input[type=number]{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:9px 11px;border-radius:8px;font-size:14px;outline:none;width:100%;
+  }
+  input[type=number]:focus{border-color:var(--accent)}
+  input[type=text]{
+    flex:1;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px 11px;
+    border-radius:8px;
+    font-size:14px;
+    outline:none;
+  }
+  input[type=text]:focus{border-color:var(--accent)}
+  button{
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:600;
+    transition:.15s;
+  }
+  .btn-add{background:var(--accent);color:#0f172a;padding:9px 14px}
+  .btn-add:hover{filter:brightness(1.1)}
+  .student-list{
+    list-style:none;
+    overflow-y:auto;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .student-list li{
+    background:var(--panel-2);
+    border:1px solid transparent;
+    border-radius:9px;
+    padding:11px 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .student-list li:hover{border-color:var(--border)}
+  .student-list li.active{
+    border-color:var(--accent);
+    background:linear-gradient(90deg,rgba(56,189,248,.15),var(--panel-2));
+  }
+  .student-list .ninfo{display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .student-list .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .student-list .meta{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .student-list .del{
+    background:transparent;color:var(--muted);
+    font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;
+  }
+  .student-list .del:hover{background:rgba(239,68,68,.15);color:var(--danger)}
+  /* Main */
+  .main{
+    flex:1;
+    padding:24px;
+    overflow-y:auto;
+  }
+  .empty-state{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:var(--muted);
+    gap:14px;
+    text-align:center;
+  }
+  .empty-state .big{font-size:60px}
+  .student-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:20px;
+  }
+  .student-header .info{display:flex;align-items:center;gap:14px}
+  .avatar{
+    width:52px;height:52px;border-radius:50%;
+    background:var(--accent);color:#0f172a;
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;
+  }
+  .student-header h2{font-size:24px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 16px;
+    text-align:center;
+    min-width:90px;
+  }
+  .stat .num{font-size:22px;font-weight:800}
+  .stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .stat.present .num{color:var(--accent-2)}
+  .stat.absent .num{color:var(--danger)}
+  .stat.rate .num{color:var(--accent)}
+  /* Bilgi & notlar */
+  .info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+  .info-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .info-card label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .info-card input{width:100%}
+  .grades{display:grid;grid-template-columns:1fr 1fr 160px;gap:12px;margin-bottom:18px}
+  .grade-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .grade-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600;font-size:14px}
+  .grade-avg{background:var(--panel-2);color:var(--accent);padding:3px 9px;border-radius:20px;font-size:12px}
+  .grade-card input{width:100%}
+  .grade-inputs{display:flex;gap:8px}
+  .grade-inputs label{flex:1;font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .grade-card.yearend{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,rgba(56,189,248,.15),var(--panel))}
+  .yearend-num{font-size:30px;font-weight:800;color:var(--accent)}
+  @media(max-width:768px){
+    .info-grid{grid-template-columns:1fr}
+    .grades{grid-template-columns:1fr}
+  }
+  /* Görünüm değiştirici */
+  .view-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-right:auto}
+  .view-toggle button{background:var(--panel);color:var(--text);border:none;border-radius:0;padding:8px 16px}
+  .view-toggle button.on{background:var(--accent);color:#0f172a}
+  .view-toggle button:hover{filter:brightness(1.05)}
+  /* Aylık takvim */
+  .month-legend{color:var(--muted);font-size:13px;margin-bottom:10px;text-align:center}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .cal-head{
+    text-align:center;font-weight:700;font-size:13px;color:var(--muted);
+    padding:6px 0;text-transform:uppercase;letter-spacing:.5px;
+  }
+  .cal-head.weekend{color:var(--accent)}
+  .cal-cell{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    min-height:74px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;
+    cursor:pointer;transition:.12s;user-select:none;
+  }
+  .cal-cell:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .cal-cell.empty{background:transparent;border-color:transparent;cursor:default}
+  .cal-cell.empty:hover{transform:none}
+  .cal-cell .cal-day{font-weight:700;font-size:14px}
+  .cal-cell .cal-mark{font-size:22px;text-align:right;line-height:1}
+  .cal-cell.weekend{opacity:.92}
+  .cal-cell.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .cal-cell.present{background:rgba(34,197,94,.18);border-color:var(--accent-2)}
+  .cal-cell.absent{background:rgba(239,68,68,.18);border-color:var(--danger)}
+  @media(max-width:768px){
+    .cal-cell{min-height:56px;padding:5px}
+    .cal-cell .cal-mark{font-size:16px}
+    .view-toggle{margin-right:0}
+  }
+  /* Week nav */
+  .week-nav{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:16px;
+    margin-bottom:18px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px;
+  }
+  .week-nav button{
+    background:var(--panel-2);color:var(--text);
+    padding:8px 16px;border:1px solid var(--border);
+  }
+  .week-nav button:hover{border-color:var(--accent)}
+  .week-nav .range{font-weight:700;font-size:15px;min-width:230px;text-align:center}
+  .btn-today{background:var(--accent)!important;color:#0f172a!important;border:none!important}
+  /* Days grid */
+  .days{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:12px;
+  }
+  .day-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px 10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  .day-card.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .day-card.weekend{opacity:.85}
+  .day-card .dname{font-weight:700;font-size:14px}
+  .day-card .ddate{font-size:12px;color:var(--muted)}
+  .status-btns{display:flex;flex-direction:column;gap:6px;width:100%}
+  .status-btns button{
+    padding:8px;font-size:13px;border:1px solid var(--border);
+    background:var(--panel-2);color:var(--text);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .status-btns button.present.on{background:var(--accent-2);color:#06210f;border-color:var(--accent-2)}
+  .status-btns button.absent.on{background:var(--danger);color:#2a0808;border-color:var(--danger)}
+  .status-btns button:hover{filter:brightness(1.08)}
+  .day-card .mark{
+    font-size:30px;height:34px;line-height:34px;
+  }
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .toolbar button{
+    background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px 14px;
+  }
+  .toolbar button:hover{border-color:var(--accent)}
+  @media(max-width:1024px){
+    .days{grid-template-columns:repeat(4,1fr)}
+  }
+  @media(max-width:768px){
+    .container{flex-direction:column}
+    .sidebar{width:100%;max-height:240px}
+    .days{grid-template-columns:repeat(2,1fr)}
+    .week-nav .range{min-width:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="logo">✓</span> Öğrenci Takip Programı</h1>
+  <div class="toolbar" style="margin:0">
+    <button id="themeBtn">🌙 Koyu Tema</button>
+    <button id="classExcelBtn">📊 Tüm Sınıf → Excel</button>
+    <button id="exportBtn">⬇ Yedek Al (JSON)</button>
+    <button id="importBtn">⬆ Yedek Yükle</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <h2>Öğrenciler</h2>
+    <div class="add-box">
+      <input type="text" id="newStudent" placeholder="Ad Soyad" maxlength="40">
+      <input type="text" id="newSchool" placeholder="Okul" maxlength="60">
+      <input type="text" id="newClass" placeholder="Sınıf (örn. 9-A)" maxlength="20">
+      <div class="grade-row">
+        <input type="number" id="newD1N1" placeholder="1.Dön 1.Not" min="0" max="100" step="0.01">
+        <input type="number" id="newD1N2" placeholder="1.Dön 2.Not" min="0" max="100" step="0.01">
+      </div>
+      <div class="grade-row">
+        <input type="number" id="newD2N1" placeholder="2.Dön 1.Not" min="0" max="100" step="0.01">
+        <input type="number" id="newD2N2" placeholder="2.Dön 2.Not" min="0" max="100" step="0.01">
+      </div>
+      <button class="btn-add" id="addBtn">+ Öğrenci Ekle</button>
+    </div>
+    <ul class="student-list" id="studentList"></ul>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="empty-state" id="emptyState">
+      <div class="big">📋</div>
+      <div>
+        <p style="font-size:18px;color:var(--text);margin-bottom:6px">Henüz öğrenci seçilmedi</p>
+        <p>Soldaki listeden bir öğrenci ekleyip seçin.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ====== Veri Yönetimi (localStorage) ====== */
+const STORE_KEY = "ogrenciTakip_v1";
+let data = load();        // { students:[{id,name,records:{ "YYYY-MM-DD":"present"|"absent" }}] }
+let activeId = null;
+let weekStart = startOfWeek(new Date()); // Pazartesi
+let viewMode = "week";                   // "week" | "month"
+let monthRef = new Date();               // aylık görünüm için referans ay
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { students: [] };
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+/* ====== Tarih Yardımcıları ====== */
+const DAYS = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+function startOfWeek(d){
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = (date.getDay() + 6) % 7; // Pazartesi=0
+  date.setDate(date.getDate() - day);
+  return date;
+}
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function fmtKey(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fmtShort(d){ return d.getDate()+" "+MONTHS[d.getMonth()]; }
+function sameDay(a,b){ return fmtKey(a)===fmtKey(b); }
+
+/* ====== Not Yardımcıları ====== */
+// Her dönemde 2 not tutulur: [not1, not2]. Boş not için null kullanılır.
+function toGrade(v){
+  if(v===null || v===undefined || String(v).trim()==="") return null;
+  const n = Number(String(v).replace(",", "."));
+  return isNaN(n) ? null : n;
+}
+function getNotlar(s){
+  const n = s.notlar || {};
+  return {
+    donem1: [ n.donem1?.[0] ?? null, n.donem1?.[1] ?? null ],
+    donem2: [ n.donem2?.[0] ?? null, n.donem2?.[1] ?? null ]
+  };
+}
+function average(arr){
+  const nums = (arr||[]).filter(x=>x!==null && x!==undefined && !isNaN(x));
+  if(nums.length===0) return null;
+  return Math.round(nums.reduce((a,b)=>a+Number(b),0)/nums.length*100)/100;
+}
+// Çıktılar için: [85,null] -> "85" ; [85,90] -> "85, 90" ; [null,null] -> "-"
+function formatNotlar(arr){
+  const v = (arr||[]).map(x=> (x===null||x===undefined||x==="") ? null : x);
+  const out = v.filter(x=>x!==null);
+  return out.length ? out.join(", ") : "-";
+}
+function hasNotlar(notlar){
+  return [...notlar.donem1, ...notlar.donem2].some(x=>x!==null && x!==undefined);
+}
+
+/* ====== Öğrenci İşlemleri ====== */
+function addStudent(name, okul, sinif, d1n1, d1n2, d2n1, d2n2){
+  name = (name||"").trim();
+  if(!name) return;
+  const s = {
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    name,
+    okul: (okul||"").trim(),
+    sinif: (sinif||"").trim(),
+    notlar: { donem1:[toGrade(d1n1), toGrade(d1n2)], donem2:[toGrade(d2n1), toGrade(d2n2)] },
+    records:{}
+  };
+  data.students.push(s);
+  save();
+  activeId = s.id;
+  renderList();
+  renderMain();
+}
+function updateField(id, field, value){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  const v = value.trim();
+  if(field==="name" && v===""){ renderMain(); return; } // boş isme izin verme
+  s[field] = v;
+  save(); renderList(); renderMain();
+}
+function updateGrade(id, term, index, value){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  s.notlar = getNotlar(s);
+  s.notlar[term][index] = toGrade(value);
+  save(); renderMain();
+}
+function deleteStudent(id){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  if(!confirm('"'+s.name+'" adlı öğrenci ve tüm yoklama kayıtları silinsin mi?')) return;
+  data.students = data.students.filter(x=>x.id!==id);
+  if(activeId===id) activeId = data.students[0]?.id || null;
+  save(); renderList(); renderMain();
+}
+function setStatus(id, dateKey, status){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  if(s.records[dateKey]===status) delete s.records[dateKey]; // aynı butona tekrar = temizle
+  else s.records[dateKey]=status;
+  save(); renderMain();
+}
+// Aylık görünümde tıklayınca durumu döngüsel değiştir: boş → Geldi → Gelmedi → boş
+function cycleStatus(id, dateKey){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  const cur = s.records[dateKey];
+  if(cur===undefined) s.records[dateKey]="present";
+  else if(cur==="present") s.records[dateKey]="absent";
+  else delete s.records[dateKey];
+  save(); renderMain();
+}
+
+/* ====== Render ====== */
+function initials(name){
+  const p = name.trim().split(/\s+/);
+  return ((p[0]?.[0]||"")+(p[1]?.[0]||"")).toUpperCase() || "?";
+}
+
+function renderList(){
+  const ul = document.getElementById("studentList");
+  ul.innerHTML = "";
+  if(data.students.length===0){
+    ul.innerHTML = '<li style="cursor:default;justify-content:center;color:var(--muted);background:transparent">Liste boş</li>';
+    return;
+  }
+  data.students.forEach(s=>{
+    const li = document.createElement("li");
+    if(s.id===activeId) li.classList.add("active");
+    const meta = [s.sinif, s.okul].filter(Boolean).map(escapeHtml).join(" • ");
+    li.innerHTML = '<div class="ninfo"><span class="name">'+escapeHtml(s.name)+'</span>'+
+      (meta?'<span class="meta">'+meta+'</span>':'')+
+      '</div><button class="del" title="Sil">×</button>';
+    li.querySelector(".name").onclick = ()=>{ activeId=s.id; renderList(); renderMain(); };
+    li.onclick = (e)=>{ if(e.target.classList.contains("del")) return; activeId=s.id; renderList(); renderMain(); };
+    li.querySelector(".del").onclick = (e)=>{ e.stopPropagation(); deleteStudent(s.id); };
+    ul.appendChild(li);
+  });
+}
+
+function statusMark(status){
+  return status==="present" ? '✅' : status==="absent" ? '❌' : '—';
+}
+
+function buildWeek(s, today){
+  const weekEnd = addDays(weekStart,6);
+  const rangeText = fmtShort(weekStart)+" – "+fmtShort(weekEnd)+" "+weekEnd.getFullYear();
+  let cells = "";
+  for(let i=0;i<7;i++){
+    const d = addDays(weekStart,i);
+    const key = fmtKey(d);
+    const status = s.records[key];
+    const isToday = sameDay(d,today);
+    const isWeekend = i>=5;
+    cells += `
+      <div class="day-card ${isToday?'today':''} ${isWeekend?'weekend':''}">
+        <div class="dname">${DAYS[i]}</div>
+        <div class="ddate">${fmtShort(d)}</div>
+        <div class="mark">${statusMark(status)}</div>
+        <div class="status-btns">
+          <button class="present ${status==='present'?'on':''}" onclick="setStatus('${s.id}','${key}','present')">Geldi</button>
+          <button class="absent ${status==='absent'?'on':''}" onclick="setStatus('${s.id}','${key}','absent')">Gelmedi</button>
+        </div>
+      </div>`;
+  }
+  const nav = `
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">‹ Önceki Hafta</button>
+      <span class="range">${rangeText}</span>
+      <button onclick="changeWeek(1)">Sonraki Hafta ›</button>
+      <button class="btn-today" onclick="goToday()">Bugün</button>
+    </div>`;
+  return { nav, grid:`<div class="days">${cells}</div>` };
+}
+
+function buildMonth(s, today){
+  const year = monthRef.getFullYear(), month = monthRef.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const offset = (firstDay.getDay()+6)%7; // Pazartesi=0
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const shortDays = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+  const headRow = shortDays.map((d,i)=>`<div class="cal-head ${i>=5?'weekend':''}">${d}</div>`).join("");
+  let cells = "";
+  for(let i=0;i<offset;i++) cells += `<div class="cal-cell empty"></div>`;
+  let mPresent=0, mAbsent=0;
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(year, month, day);
+    const key = fmtKey(d);
+    const status = s.records[key];
+    if(status==="present")mPresent++; else if(status==="absent")mAbsent++;
+    const isToday = sameDay(d,today);
+    const isWeekend = ((d.getDay()+6)%7)>=5;
+    const stClass = status==="present"?"present":(status==="absent"?"absent":"");
+    cells += `
+      <div class="cal-cell ${stClass} ${isToday?'today':''} ${isWeekend?'weekend':''}"
+        onclick="cycleStatus('${s.id}','${key}')" title="Tıkla: Geldi → Gelmedi → Boş">
+        <span class="cal-day">${day}</span>
+        <span class="cal-mark">${statusMark(status)}</span>
+      </div>`;
+  }
+  const mTotal=mPresent+mAbsent, mRate=mTotal?Math.round(mPresent/mTotal*100):0;
+  const nav = `
+    <div class="week-nav">
+      <button onclick="changeMonth(-1)">‹ Önceki Ay</button>
+      <span class="range">${MONTHS[month]} ${year} &nbsp;<small style="color:var(--muted);font-weight:600">(✅ ${mPresent} &nbsp; ❌ ${mAbsent} &nbsp; %${mRate})</small></span>
+      <button onclick="changeMonth(1)">Sonraki Ay ›</button>
+      <button class="btn-today" onclick="goToday()">Bugün</button>
+    </div>`;
+  const grid = `
+    <div class="month-legend">Bir güne tıklayın: <b>Geldi ✅</b> → <b>Gelmedi ❌</b> → Boş</div>
+    <div class="cal-grid">${headRow}${cells}</div>`;
+  return { nav, grid };
+}
+
+function renderMain(){
+  const main = document.getElementById("main");
+  const s = data.students.find(x=>x.id===activeId);
+  if(!s){
+    main.innerHTML = '<div class="empty-state"><div class="big">📋</div><div><p style="font-size:18px;color:var(--text);margin-bottom:6px">Henüz öğrenci seçilmedi</p><p>Soldaki listeden bir öğrenci ekleyip seçin.</p></div></div>';
+    return;
+  }
+
+  // istatistik
+  let present=0, absent=0;
+  Object.values(s.records).forEach(v=>{ if(v==="present")present++; else if(v==="absent")absent++; });
+  const total = present+absent;
+  const rate = total? Math.round(present/total*100) : 0;
+
+  const today = new Date();
+  const cal = viewMode==="month" ? buildMonth(s,today) : buildWeek(s,today);
+
+  // notlar (geriye dönük uyumluluk)
+  const notlar = getNotlar(s);
+  const avg1 = average(notlar.donem1);
+  const avg2 = average(notlar.donem2);
+  const yilSonu = (avg1!=null && avg2!=null) ? Math.round((avg1+avg2)/2*100)/100
+                : (avg1!=null ? avg1 : (avg2!=null ? avg2 : null));
+
+  const subParts = [];
+  if(s.okul) subParts.push("🏫 "+escapeHtml(s.okul));
+  if(s.sinif) subParts.push("📚 "+escapeHtml(s.sinif));
+  const subtitle = subParts.length ? subParts.join(" &nbsp;•&nbsp; ") : "Devam Takibi";
+
+  main.innerHTML = `
+    <div class="student-header">
+      <div class="info">
+        <div class="avatar">${escapeHtml(initials(s.name))}</div>
+        <div>
+          <h2>${escapeHtml(s.name)}</h2>
+          <div style="color:var(--muted);font-size:13px">${subtitle}</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat present"><div class="num">${present}</div><div class="lbl">Geldi</div></div>
+        <div class="stat absent"><div class="num">${absent}</div><div class="lbl">Gelmedi</div></div>
+        <div class="stat rate"><div class="num">%${rate}</div><div class="lbl">Devam Oranı</div></div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <label>👤 Ad Soyad</label>
+        <input type="text" value="${escapeHtml(s.name||"")}" placeholder="Ad Soyad" maxlength="40"
+          onchange="updateField('${s.id}','name',this.value)">
+      </div>
+      <div class="info-card">
+        <label>🏫 Okul</label>
+        <input type="text" value="${escapeHtml(s.okul||"")}" placeholder="Okul adı"
+          onchange="updateField('${s.id}','okul',this.value)">
+      </div>
+      <div class="info-card">
+        <label>📚 Sınıf</label>
+        <input type="text" value="${escapeHtml(s.sinif||"")}" placeholder="örn. 9-A"
+          onchange="updateField('${s.id}','sinif',this.value)">
+      </div>
+    </div>
+
+    <div class="grades">
+      <div class="grade-card">
+        <div class="grade-head"><span>📝 1. Dönem</span>
+          <span class="grade-avg">Ort: ${avg1!=null?avg1:"—"}</span></div>
+        <div class="grade-inputs">
+          <label>1. Not<input type="number" min="0" max="100" step="0.01" value="${notlar.donem1[0]??""}"
+            onchange="updateGrade('${s.id}','donem1',0,this.value)"></label>
+          <label>2. Not<input type="number" min="0" max="100" step="0.01" value="${notlar.donem1[1]??""}"
+            onchange="updateGrade('${s.id}','donem1',1,this.value)"></label>
+        </div>
+      </div>
+      <div class="grade-card">
+        <div class="grade-head"><span>📝 2. Dönem</span>
+          <span class="grade-avg">Ort: ${avg2!=null?avg2:"—"}</span></div>
+        <div class="grade-inputs">
+          <label>1. Not<input type="number" min="0" max="100" step="0.01" value="${notlar.donem2[0]??""}"
+            onchange="updateGrade('${s.id}','donem2',0,this.value)"></label>
+          <label>2. Not<input type="number" min="0" max="100" step="0.01" value="${notlar.donem2[1]??""}"
+            onchange="updateGrade('${s.id}','donem2',1,this.value)"></label>
+        </div>
+      </div>
+      <div class="grade-card yearend">
+        <div class="grade-head"><span>🎯 Yıl Sonu Ort.</span></div>
+        <div class="yearend-num">${yilSonu!=null?yilSonu:"—"}</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="view-toggle">
+        <button class="${viewMode==='week'?'on':''}" onclick="setView('week')">📅 Haftalık</button>
+        <button class="${viewMode==='month'?'on':''}" onclick="setView('month')">🗓️ Aylık</button>
+      </div>
+      <button onclick="exportExcel('${s.id}')">📊 Excel'e Aktar</button>
+      <button onclick="printStudent('${s.id}')">🖨️ Yazdır / PDF</button>
+    </div>
+
+    ${cal.nav}
+    ${cal.grid}
+  `;
+}
+
+function changeWeek(n){ weekStart = addDays(weekStart, n*7); renderMain(); }
+function changeMonth(n){ monthRef = new Date(monthRef.getFullYear(), monthRef.getMonth()+n, 1); renderMain(); }
+function goToday(){ weekStart = startOfWeek(new Date()); monthRef = new Date(); renderMain(); }
+function setView(mode){ viewMode = mode; renderMain(); }
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ====== Yedekleme ====== */
+function exportData(){
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ogrenci-takip-yedek-"+fmtKey(new Date())+".json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const obj = JSON.parse(e.target.result);
+      if(!obj.students || !Array.isArray(obj.students)) throw 0;
+      if(!confirm("Mevcut veriler yüklenen yedekle değiştirilecek. Devam edilsin mi?")) return;
+      data = obj;
+      activeId = data.students[0]?.id || null;
+      save(); renderList(); renderMain();
+      alert("Yedek başarıyla yüklendi.");
+    }catch(err){ alert("Geçersiz yedek dosyası."); }
+  };
+  reader.readAsText(file);
+}
+
+/* ====== Excel'e Aktarma ====== */
+const STATUS_TR = { present:"Geldi", absent:"Gelmedi" };
+
+function dayNameFromKey(key){
+  const [y,m,d] = key.split("-").map(Number);
+  const date = new Date(y, m-1, d);
+  return DAYS[(date.getDay()+6)%7];
+}
+function keyToDisplay(key){
+  const [y,m,d] = key.split("-").map(Number);
+  return d+" "+MONTHS[m-1]+" "+y;
+}
+
+function buildExcel(title, headerCells, rowsHtml){
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+  <head><meta charset="UTF-8"></head><body>
+  <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Calibri,Arial">
+    <tr><td colspan="${headerCells.length}" style="font-size:16px;font-weight:bold;background:#dbeafe">${title}</td></tr>
+    <tr>${headerCells.map(h=>'<th style="background:#1e293b;color:#fff;padding:6px">'+h+'</th>').join("")}</tr>
+    ${rowsHtml}
+  </table></body></html>`;
+}
+
+function downloadFile(content, filename, mime){
+  const blob = new Blob(["﻿"+content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportExcel(id){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  const keys = Object.keys(s.records).sort();
+  if(keys.length===0){ alert("Bu öğrenci için kayıt bulunmuyor."); return; }
+  let present=0, absent=0;
+  const rows = keys.map(k=>{
+    const st = s.records[k];
+    if(st==="present")present++; else if(st==="absent")absent++;
+    const color = st==="present" ? "#dcfce7" : "#fee2e2";
+    return `<tr>
+      <td style="padding:4px">${keyToDisplay(k)}</td>
+      <td style="padding:4px">${dayNameFromKey(k)}</td>
+      <td style="padding:4px;background:${color};font-weight:bold">${STATUS_TR[st]||""}</td>
+    </tr>`;
+  }).join("");
+  const total = present+absent;
+  const rate = total? Math.round(present/total*100):0;
+  const notlar = getNotlar(s);
+  const avg1=average(notlar.donem1), avg2=average(notlar.donem2);
+  const info = `
+    <tr><td colspan="3" style="padding:4px">Okul: <b>${escapeHtml(s.okul||"-")}</b> &nbsp;|&nbsp; Sınıf: <b>${escapeHtml(s.sinif||"-")}</b></td></tr>
+    <tr><td colspan="3" style="padding:4px">1. Dönem Notları: <b>${formatNotlar(notlar.donem1)}</b> (Ort: ${avg1!=null?avg1:"-"})</td></tr>
+    <tr><td colspan="3" style="padding:4px">2. Dönem Notları: <b>${formatNotlar(notlar.donem2)}</b> (Ort: ${avg2!=null?avg2:"-"})</td></tr>
+    <tr><td colspan="3" style="padding:4px;background:#dbeafe;font-weight:bold">Devam Tablosu</td></tr>`;
+  const summary = `<tr><td colspan="3" style="padding:6px;background:#f1f5f9;font-weight:bold">
+    Toplam: ${total} &nbsp;|&nbsp; Geldi: ${present} &nbsp;|&nbsp; Gelmedi: ${absent} &nbsp;|&nbsp; Devam Oranı: %${rate}</td></tr>`;
+  const html = buildExcel("Öğrenci Devam Çizelgesi - "+escapeHtml(s.name),
+    ["Tarih","Gün","Durum"], info+rows+summary);
+  downloadFile(html, "devam-"+s.name.replace(/\s+/g,"_")+".xls", "application/vnd.ms-excel");
+}
+
+function exportClassExcel(){
+  if(data.students.length===0){ alert("Henüz öğrenci yok."); return; }
+  // Tüm tarihleri topla
+  const dateSet = new Set();
+  data.students.forEach(s=>Object.keys(s.records).forEach(k=>dateSet.add(k)));
+  const dates = [...dateSet].sort();
+  if(dates.length===0){ alert("Hiç kayıt bulunmuyor."); return; }
+
+  const header = ["Öğrenci","Okul","Sınıf", ...dates.map(k=>keyToDisplay(k)+" ("+dayNameFromKey(k).slice(0,3)+")"),
+    "Geldi","Gelmedi","%Devam","1.Dön.Ort","2.Dön.Ort","Yıl Sonu"];
+  const rows = data.students.map(s=>{
+    let present=0, absent=0;
+    const cells = dates.map(k=>{
+      const st = s.records[k];
+      if(st==="present"){present++; return '<td style="background:#dcfce7;text-align:center">✓</td>';}
+      if(st==="absent"){absent++; return '<td style="background:#fee2e2;text-align:center">✗</td>';}
+      return '<td style="text-align:center">-</td>';
+    }).join("");
+    const total=present+absent, rate=total?Math.round(present/total*100):0;
+    const notlar = getNotlar(s);
+    const a1=average(notlar.donem1), a2=average(notlar.donem2);
+    const ys=(a1!=null&&a2!=null)?Math.round((a1+a2)/2*100)/100:(a1!=null?a1:(a2!=null?a2:null));
+    return `<tr><td style="font-weight:bold;padding:4px">${escapeHtml(s.name)}</td>
+      <td style="padding:4px">${escapeHtml(s.okul||"-")}</td>
+      <td style="text-align:center">${escapeHtml(s.sinif||"-")}</td>${cells}
+      <td style="text-align:center">${present}</td><td style="text-align:center">${absent}</td>
+      <td style="text-align:center">%${rate}</td>
+      <td style="text-align:center">${a1!=null?a1:"-"}</td>
+      <td style="text-align:center">${a2!=null?a2:"-"}</td>
+      <td style="text-align:center;font-weight:bold">${ys!=null?ys:"-"}</td></tr>`;
+  }).join("");
+  const html = buildExcel("Sınıf Devam Çizelgesi", header, rows);
+  downloadFile(html, "sinif-devam-cizelgesi.xls", "application/vnd.ms-excel");
+}
+
+/* ====== Yazdırma / PDF ====== */
+function printStudent(id){
+  const s = data.students.find(x=>x.id===id);
+  if(!s) return;
+  const keys = Object.keys(s.records).sort();
+  let present=0, absent=0;
+  keys.forEach(k=>{ if(s.records[k]==="present")present++; else if(s.records[k]==="absent")absent++; });
+  const total=present+absent, rate=total?Math.round(present/total*100):0;
+  const notlar = getNotlar(s);
+  const avg1=average(notlar.donem1), avg2=average(notlar.donem2);
+  const yilSonu=(avg1!=null&&avg2!=null)?Math.round((avg1+avg2)/2*100)/100:(avg1!=null?avg1:(avg2!=null?avg2:null));
+  const okulSinif=[s.okul,s.sinif].filter(Boolean).map(escapeHtml).join(" • ");
+
+  const rows = keys.length
+    ? keys.map(k=>{
+        const st=s.records[k];
+        const cls = st==="present"?"p":"a";
+        return `<tr><td>${keyToDisplay(k)}</td><td>${dayNameFromKey(k)}</td>
+          <td class="${cls}">${st==="present"?"✔ Geldi":"✘ Gelmedi"}</td></tr>`;
+      }).join("")
+    : '<tr><td colspan="3" style="text-align:center;color:#888">Kayıt bulunmuyor</td></tr>';
+
+  const win = window.open("","_blank");
+  win.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8">
+  <title>Devam Çizelgesi - ${escapeHtml(s.name)}</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:30px;color:#1e293b}
+    h1{margin:0 0 4px} .sub{color:#64748b;margin-bottom:18px}
+    .summary{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+    .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;text-align:center}
+    .box .n{font-size:22px;font-weight:bold} .box .l{font-size:12px;color:#64748b}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}
+    th{background:#1e293b;color:#fff}
+    td.p{color:#15803d;font-weight:bold} td.a{color:#b91c1c;font-weight:bold}
+    tr:nth-child(even) td{background:#f8fafc}
+    @media print{ .noprint{display:none} body{margin:12px} }
+  </style></head><body>
+  <h1>${escapeHtml(s.name)}</h1>
+  <div class="sub">${okulSinif?okulSinif+" &nbsp;•&nbsp; ":""}Devam Takip Çizelgesi &nbsp;•&nbsp; Yazdırma Tarihi: ${keyToDisplay(fmtKey(new Date()))}</div>
+  <div class="summary">
+    <div class="box"><div class="n">${total}</div><div class="l">Toplam Gün</div></div>
+    <div class="box"><div class="n" style="color:#15803d">${present}</div><div class="l">Geldi</div></div>
+    <div class="box"><div class="n" style="color:#b91c1c">${absent}</div><div class="l">Gelmedi</div></div>
+    <div class="box"><div class="n" style="color:#0284c7">%${rate}</div><div class="l">Devam Oranı</div></div>
+    <div class="box"><div class="n" style="color:#7c3aed">${avg1!=null?avg1:"—"}</div><div class="l">1. Dönem Ort.</div></div>
+    <div class="box"><div class="n" style="color:#7c3aed">${avg2!=null?avg2:"—"}</div><div class="l">2. Dönem Ort.</div></div>
+    <div class="box"><div class="n" style="color:#0f766e">${yilSonu!=null?yilSonu:"—"}</div><div class="l">Yıl Sonu Ort.</div></div>
+  </div>
+  ${hasNotlar(notlar)?`<div class="sub" style="margin-bottom:18px">
+    <b>1. Dönem Notları:</b> ${formatNotlar(notlar.donem1)} &nbsp;&nbsp;|&nbsp;&nbsp;
+    <b>2. Dönem Notları:</b> ${formatNotlar(notlar.donem2)}</div>`:""}
+  <table><thead><tr><th>Tarih</th><th>Gün</th><th>Durum</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="noprint" style="margin-top:20px">
+    <button onclick="window.print()" style="padding:10px 20px;font-size:15px;cursor:pointer;background:#0284c7;color:#fff;border:none;border-radius:8px">🖨️ Yazdır / PDF olarak kaydet</button>
+  </p>
+  <script>window.onload=function(){setTimeout(function(){window.print();},400);}<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+/* ====== Olaylar ====== */
+const addFieldIds = ["newStudent","newSchool","newClass","newD1N1","newD1N2","newD2N1","newD2N2"];
+document.getElementById("addBtn").onclick = ()=>{
+  const v = id => document.getElementById(id).value;
+  const name = document.getElementById("newStudent");
+  if(!name.value.trim()){ name.focus(); return; }
+  addStudent(v("newStudent"), v("newSchool"), v("newClass"),
+    v("newD1N1"), v("newD1N2"), v("newD2N1"), v("newD2N2"));
+  addFieldIds.forEach(id=>document.getElementById(id).value="");
+  name.focus();
+};
+addFieldIds.forEach(idv=>{
+  document.getElementById(idv).addEventListener("keydown", e=>{
+    if(e.key==="Enter"){ document.getElementById("addBtn").click(); }
+  });
+});
+document.getElementById("classExcelBtn").onclick = exportClassExcel;
+document.getElementById("exportBtn").onclick = exportData;
+document.getElementById("importBtn").onclick = ()=> document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e=>{ if(e.target.files[0]) importData(e.target.files[0]); };
+
+/* ====== Tema ====== */
+const THEME_KEY = "ogrenciTakip_tema";
+function applyTheme(theme){
+  const btn = document.getElementById("themeBtn");
+  if(theme==="light"){
+    document.body.classList.add("light");
+    btn.textContent = "☀️ Açık Tema";
+  }else{
+    document.body.classList.remove("light");
+    btn.textContent = "🌙 Koyu Tema";
+  }
+  localStorage.setItem(THEME_KEY, theme);
+}
+document.getElementById("themeBtn").onclick = ()=>{
+  applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+};
+
+/* ====== Başlangıç ====== */
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+if(data.students.length>0) activeId = data.students[0].id;
+renderList();
+renderMain();
+</script>
+</body>
+</html>
